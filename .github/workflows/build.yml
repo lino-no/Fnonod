@@ -1,0 +1,53 @@
+name: Build Flutter APK & Web
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: 配置 Flutter 环境
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: 云端自动补全 Android 与 Web 骨架
+        run: |
+          flutter create /tmp/tpl --project-name food_ratio_app --platforms=android,web
+          cp -r /tmp/tpl/android ./android
+          cp -r /tmp/tpl/web ./web
+          sed -i 's/android:label="food_ratio_app"/android:label="食光比例"/' android/app/src/main/AndroidManifest.xml || true
+
+      - name: 安装依赖
+        run: flutter pub get
+
+      - name: 打包安卓安装包 (APK)
+        run: flutter build apk --release
+
+      - name: 打包网页版 (Web)
+        run: flutter build web --release
+
+      - name: 上传安卓 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: food-ratio-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: 上传网页版产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: food-ratio-web
+          path: build/web
